@@ -1,2 +1,2 @@
-# gold-tracker
-gold tracker
+# price-tracker
+price tracker
