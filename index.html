@@ -1267,6 +1267,10 @@ function clampView(){
 // array (parseHistoryJS keeps closes only). The synthesized array is cached on
 // the state object (keyed by the prices ref) so chartCache's ref-check still
 // hits between redraws — no indicator recompute on every pinch frame.
+// Display value of a chart price. Gold + dollar histories are stored in RIAL
+// (÷10 → toman); stock (TEDPIX) is already in its display unit (~10M) — ÷10 there
+// would drop a zero, so it is passed through unchanged.
+function chartPrice(v){return state.market==="stock"?v:v/10;}
 function chartHist(m){
   m=m||state.market;
   if(m==="stock"||m==="dollar"){
@@ -1380,7 +1384,7 @@ function renderChart(){
   ctx.strokeStyle="#1c2740";ctx.lineWidth=1;ctx.setLineDash([3,4]);
   for(let p=Math.ceil(mn/gstep)*gstep;p<=mx;p+=gstep){const y=Y(p);if(y<padT+2||y>padT+ih-2)continue;
     ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(W-padR,y);ctx.stroke();
-    ctx.fillStyle="#7e8ba6";ctx.textAlign="right";ctx.fillText(fmt(p/10,0),W-3,y)}
+    ctx.fillStyle="#7e8ba6";ctx.textAlign="right";ctx.fillText(fmt(chartPrice(p),0),W-3,y)}
   ctx.setLineDash([]);
   // date labels along the bottom (~5, evenly spaced by slot — Gregorian M/D, Persian digits)
   ctx.fillStyle="#7e8ba6";ctx.textBaseline="top";ctx.textAlign="center";
@@ -1433,7 +1437,7 @@ function renderChart(){
   if(todaySlot<M){ctx.strokeStyle="rgba(255,255,255,.22)";ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(xNow,padT);ctx.lineTo(xNow,padT+ih);ctx.stroke();ctx.setLineDash([])}
   // last price dot + label — at today's candle, only when today is in view
   const lv=(todaySlot<M)?price[todaySlot]:null;if(lv!=null){ctx.beginPath();ctx.fillStyle="#22e3d4";ctx.arc(xNow,Y(lv),3.5,0,7);ctx.fill();
-    ctx.fillStyle="#22e3d4";ctx.font="10px monospace";ctx.textAlign="end";ctx.fillText(fmt(lv/10,0),xNow-4,padT+10)}
+    ctx.fillStyle="#22e3d4";ctx.font="10px monospace";ctx.textAlign="end";ctx.fillText(fmt(chartPrice(lv),0),xNow-4,padT+10)}
   // touch crosshair: held finger draws a horizontal line at that price + price tag
   // on the right axis (+ a vertical line + date tag at the touched slot). Follows the
   // finger on move, persists on release, clears on a new data fetch or tab switch.
@@ -1443,7 +1447,7 @@ function renderChart(){
     if(y>=padT&&y<=padT+ih){
       ctx.strokeStyle="rgba(255,210,63,.75)";ctx.lineWidth=1;ctx.setLineDash([4,4]);
       ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(W-padR,y);ctx.stroke();ctx.setLineDash([]);
-      const tag=fmt(cl.price/10,0);ctx.font="9px monospace";
+      const tag=fmt(chartPrice(cl.price),0);ctx.font="9px monospace";
       ctx.fillStyle="#ffd23f";ctx.fillRect(W-padR,y-7,padR,14);
       ctx.fillStyle="#11192a";ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillText(tag,W-3,y);
     }
@@ -1479,7 +1483,7 @@ function renderChart(){
     if(yh>=padT&&yh<=padT+ih){
       ctx.strokeStyle="rgba(34,227,212,.7)";ctx.lineWidth=1;ctx.setLineDash([4,4]);
       ctx.beginPath();ctx.moveTo(padL,yh);ctx.lineTo(W-padR,yh);ctx.stroke();ctx.setLineDash([]);
-      const tag=fmt(ch.price/10,0);ctx.font="9px monospace";
+      const tag=fmt(chartPrice(ch.price),0);ctx.font="9px monospace";
       ctx.fillStyle="#22e3d4";ctx.fillRect(W-padR,yh-7,padR,14);
       ctx.fillStyle="#11192a";ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillText(tag,W-3,yh);
     }
@@ -1494,15 +1498,15 @@ function renderLegend(sig){
   const kumoColor=(sA!=null&&sB!=null)?(sA>=sB?"#39ff7a":"#ff4d6d"):"#888";
   const kumoTxt=(sA!=null&&sB!=null)?(sA>=sB?(state.lang==="fa"?"صعودی":"bullish"):(state.lang==="fa"?"نزولی":"bearish")):"—";
   const rows=[
-   ["#22e3d4",t("chart.legend.price")+" · "+fmt((full[li]||0)/10)],
-   ["#ffd23f",t("chart.legend.ema20")+" · "+(e20?fmt(e20/10,0):"—")],
-   ["#a06bff",t("chart.legend.ema50")+" · "+(e50?fmt(e50/10,0):"—")],
+   ["#22e3d4",t("chart.legend.price")+" · "+fmt(chartPrice(full[li]||0))],
+   ["#ffd23f",t("chart.legend.ema20")+" · "+(e20?fmt(chartPrice(e20),0):"—")],
+   ["#a06bff",t("chart.legend.ema50")+" · "+(e50?fmt(chartPrice(e50),0):"—")],
   ];
   if(state.indicator==="bollinger"){
-    rows.push(["#4d8bff",t("chart.legend.boll")+" · "+(b.lower?fmt(b.lower/10,0):"—")+" / "+(b.upper?fmt(b.upper/10,0):"—")]);
+    rows.push(["#4d8bff",t("chart.legend.boll")+" · "+(b.lower?fmt(chartPrice(b.lower),0):"—")+" / "+(b.upper?fmt(chartPrice(b.upper),0):"—")]);
   }else{
-    rows.push(["#ff8a5b",t("chart.legend.tenkan")+" · "+(tk?fmt(tk/10,0):"—")]);
-    rows.push(["#5b8def",t("chart.legend.kijun")+" · "+(kj?fmt(kj/10,0):"—")]);
+    rows.push(["#ff8a5b",t("chart.legend.tenkan")+" · "+(tk?fmt(chartPrice(tk),0):"—")]);
+    rows.push(["#5b8def",t("chart.legend.kijun")+" · "+(kj?fmt(chartPrice(kj),0):"—")]);
     rows.push([kumoColor,t("chart.legend.kumo")+" · "+kumoTxt]);
     rows.push(["rgba(34,227,212,.7)",t("chart.legend.chikou")]);
   }
