@@ -2179,6 +2179,38 @@ window.addEventListener("resize",()=>{renderChart()})
   },{passive:true});
 })();
 
+// ---------- horizontal swipe: switch market (gold ↔ housing ↔ stock ↔ dollar) ----------
+// RTL pager semantics: the market row runs right→left (gold is rightmost), so the
+// NEXT market sits to the LEFT of the current one — dragging the content RIGHTWARD
+// brings it in. Finger moves right (dx>0) → next market, left → previous.
+// Clamped at the row ends (no wrap). Ignored when the gesture starts on a canvas
+// (chart pan/pinch/long-press own horizontal drags there) or on a form control
+// (sliders, inputs, buttons). Requires a dominantly-horizontal single-finger
+// gesture, so vertical scrolling and pull-to-refresh keep working untouched.
+(function(){
+  const main=document.querySelector("main"); if(!main) return;
+  const ORDER=["gold","housing","stock","dollar"];   // same order as the market row
+  const DIST=55, RATIO=1.8, DIAG=30;                // min px, dx/dy dominance, max |dy|
+  let sx=0, sy=0, swiping=false, multi=false;
+  main.addEventListener("touchstart",e=>{
+    multi=e.touches.length!==1;
+    if(multi){swiping=false;return}
+    if(e.target.closest&&e.target.closest("canvas,input,select,textarea,button,[contenteditable]")){swiping=false;return}
+    sx=e.touches[0].clientX; sy=e.touches[0].clientY; swiping=true;
+  },{passive:true});
+  main.addEventListener("touchend",e=>{
+    if(!swiping){multi=false;return}
+    swiping=false; multi=false;
+    const t=e.changedTouches[0]; if(!t)return;
+    const dx=t.clientX-sx, dy=t.clientY-sy;
+    if(Math.abs(dx)<DIST||Math.abs(dy)>DIAG||Math.abs(dx)<Math.abs(dy)*RATIO)return;
+    const i=ORDER.indexOf(state.market); if(i<0)return;
+    const next=dx>0?i+1:i-1;                        // right → next, left → previous (RTL)
+    if(next<0||next>=ORDER.length)return;            // clamped — no wrap-around
+    setMarket(ORDER[next]);
+  },{passive:true});
+})();
+
 // ---------- chart gestures: pinch-zoom + drag-pan (touch) + wheel/drag (mouse) ----------
 // Two-finger pinch changes the visible candle count (zoom) around the window
 // centre; one-finger drag shifts the window (pan, clamped to history bounds).
